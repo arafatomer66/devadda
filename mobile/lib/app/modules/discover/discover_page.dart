@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import '../../data/models/dev_card.dart';
 import 'discover_controller.dart';
 
@@ -14,18 +16,50 @@ class DiscoverPage extends StatelessWidget {
       children: [
         // Intent filter chips
         SizedBox(
-          height: 48,
+          height: 52,
           child: Obx(() => ListView(
                 scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: 12),
+                padding: const EdgeInsets.symmetric(horizontal: 16),
                 children: DiscoverController.intents.map((i) {
                   final selected = c.intent.value == i;
                   return Padding(
                     padding: const EdgeInsets.only(right: 8),
-                    child: FilterChip(
-                      label: Text(_label(i)),
-                      selected: selected,
-                      onSelected: (_) => c.toggleIntent(i),
+                    child: GestureDetector(
+                      onTap: () => c.toggleIntent(i),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 180),
+                        alignment: Alignment.center,
+                        padding:
+                            const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          gradient: selected ? AppTheme.brandGradient : null,
+                          color: selected ? null : Colors.white,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: selected
+                                  ? Colors.transparent
+                                  : AppTheme.line),
+                          boxShadow: selected
+                              ? [
+                                  BoxShadow(
+                                    color: AppTheme.indigo
+                                        .withValues(alpha: 0.3),
+                                    blurRadius: 12,
+                                    offset: const Offset(0, 4),
+                                  )
+                                ]
+                              : null,
+                        ),
+                        child: Text(
+                          _label(i),
+                          style: TextStyle(
+                            color:
+                                selected ? Colors.white : AppTheme.slate,
+                            fontWeight: FontWeight.w600,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
                     ),
                   );
                 }).toList(),
@@ -37,15 +71,15 @@ class DiscoverPage extends StatelessWidget {
               return const Center(child: CircularProgressIndicator());
             }
             if (c.devs.isEmpty) {
-              return const _Empty(
+              return const EmptyState(
                   icon: Icons.search_off, text: 'No developers match yet');
             }
             return RefreshIndicator(
               onRefresh: c.load,
               child: ListView.builder(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                 itemCount: c.devs.length,
-                itemBuilder: (_, i) => _DevTile(dev: c.devs[i], c: c),
+                itemBuilder: (_, i) => _DevCard(dev: c.devs[i], c: c),
               ),
             );
           }),
@@ -55,120 +89,84 @@ class DiscoverPage extends StatelessWidget {
   }
 
   static String _label(String intent) => switch (intent) {
-        'COLLABORATE' => 'Collaborate',
-        'COFOUND' => 'Co-founder',
-        'MENTOR' => 'Mentor',
-        'BE_MENTORED' => 'Find mentor',
-        'PAIR' => 'Pair',
-        'HIRE' => 'Hiring',
-        'JOB' => 'Open to work',
+        'COLLABORATE' => '🤝 Collaborate',
+        'COFOUND' => '🚀 Co-founder',
+        'MENTOR' => '🧑‍🏫 Mentor',
+        'BE_MENTORED' => '🌱 Find mentor',
+        'PAIR' => '👯 Pair',
+        'HIRE' => '💼 Hiring',
+        'JOB' => '🔎 Open to work',
         _ => intent,
       };
 }
 
-class _DevTile extends StatelessWidget {
-  const _DevTile({required this.dev, required this.c});
+class _DevCard extends StatelessWidget {
+  const _DevCard({required this.dev, required this.c});
   final DevCard dev;
   final DiscoverController c;
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Card(
-      margin: const EdgeInsets.only(bottom: 10),
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: Colors.grey.shade200)),
-      child: Padding(
-        padding: const EdgeInsets.all(14),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: scheme.primaryContainer,
-                  child: Text(
-                    dev.displayName.isNotEmpty
-                        ? dev.displayName[0].toUpperCase()
-                        : '?',
-                    style: TextStyle(
-                        color: scheme.onPrimaryContainer,
-                        fontWeight: FontWeight.bold),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(dev.displayName,
-                          style: const TextStyle(
-                              fontWeight: FontWeight.bold, fontSize: 16)),
-                      if (dev.headline != null)
-                        Text(dev.headline!,
-                            style: TextStyle(color: scheme.outline)),
-                      if (dev.city != null)
-                        Row(children: [
-                          Icon(Icons.location_on_outlined,
-                              size: 14, color: scheme.outline),
+    return PremiumCard(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              GradientAvatar(name: dev.displayName, radius: 27),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(dev.displayName,
+                        style: const TextStyle(
+                            fontWeight: FontWeight.w800, fontSize: 16.5)),
+                    if (dev.headline != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 2),
+                        child: Text(dev.headline!,
+                            style: const TextStyle(
+                                color: AppTheme.slate, fontSize: 13)),
+                      ),
+                    if (dev.city != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Row(children: [
+                          const Icon(Icons.location_on,
+                              size: 13, color: AppTheme.indigo),
+                          const SizedBox(width: 3),
                           Text(dev.city!,
-                              style: TextStyle(
-                                  fontSize: 12, color: scheme.outline)),
+                              style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppTheme.slate,
+                                  fontWeight: FontWeight.w600)),
                         ]),
-                    ],
-                  ),
+                      ),
+                  ],
                 ),
-              ],
-            ),
-            if (dev.skills.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: dev.skills
-                    .take(6)
-                    .map((s) => Chip(
-                          label: Text(s),
-                          materialTapTargetSize:
-                              MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
-                        ))
-                    .toList(),
               ),
             ],
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerRight,
-              child: OutlinedButton.icon(
-                onPressed: () => c.connect(dev),
-                icon: const Icon(Icons.person_add_alt_1, size: 18),
-                label: const Text('Connect'),
-              ),
+          ),
+          if (dev.skills.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 7,
+              runSpacing: 7,
+              children:
+                  dev.skills.take(6).map((s) => SoftChip(s)).toList(),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Empty extends StatelessWidget {
-  const _Empty({required this.icon, required this.text});
-  final IconData icon;
-  final String text;
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 48, color: scheme.outline),
-          const SizedBox(height: 8),
-          Text(text, style: TextStyle(color: scheme.outline)),
+          const SizedBox(height: 14),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton.icon(
+              onPressed: () => c.connect(dev),
+              icon: const Icon(Icons.person_add_alt_1, size: 18),
+              label: const Text('Connect'),
+            ),
+          ),
         ],
       ),
     );

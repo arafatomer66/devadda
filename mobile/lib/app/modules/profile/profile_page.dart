@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
+import '../../core/theme.dart';
+import '../../core/widgets.dart';
 import 'profile_controller.dart';
 
 class ProfilePage extends StatelessWidget {
@@ -20,112 +22,141 @@ class ProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
     return Obx(() {
       final p = c.profile.value;
       if (c.loading.value && p == null) {
         return const Center(child: CircularProgressIndicator());
       }
-      if (p == null) {
-        return const Center(child: Text('No profile'));
-      }
+      if (p == null) return const EmptyState(icon: Icons.person_off, text: 'No profile');
+
       return RefreshIndicator(
         onRefresh: c.load,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.zero,
           children: [
-            Center(
+            // Gradient header
+            Container(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 28),
+              decoration: const BoxDecoration(gradient: AppTheme.brandGradient),
               child: Column(
                 children: [
-                  CircleAvatar(
-                    radius: 44,
-                    backgroundColor: scheme.primaryContainer,
-                    child: Text(
-                      p.displayName.isNotEmpty
-                          ? p.displayName[0].toUpperCase()
-                          : '?',
-                      style: TextStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.bold,
-                          color: scheme.onPrimaryContainer),
+                  Container(
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                          color: Colors.white.withValues(alpha: 0.5), width: 2),
                     ),
+                    child: GradientAvatar(name: p.displayName, radius: 44),
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 14),
                   Text(p.displayName,
                       style: const TextStyle(
-                          fontSize: 22, fontWeight: FontWeight.bold)),
+                          fontSize: 23,
+                          fontWeight: FontWeight.w800,
+                          color: Colors.white)),
                   if (p.headline != null)
-                    Text(p.headline!,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(color: scheme.outline)),
-                  if (p.city != null)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.location_on_outlined,
-                              size: 16, color: scheme.outline),
-                          Text(p.city!,
-                              style: TextStyle(color: scheme.outline)),
-                        ],
+                      child: Text(p.headline!,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                              color: Colors.white.withValues(alpha: 0.92),
+                              fontSize: 13.5)),
+                    ),
+                  if (p.city != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: 0.18),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Icon(Icons.location_on,
+                                size: 14, color: Colors.white),
+                            const SizedBox(width: 4),
+                            Text(p.city!,
+                                style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w600)),
+                          ],
+                        ),
                       ),
                     ),
                 ],
               ),
             ),
-            const SizedBox(height: 24),
-            if (p.intents.isNotEmpty) ...[
-              _SectionTitle('Open to'),
-              ...p.intents.map((i) => ListTile(
-                    dense: true,
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(_intentLabel(i)),
-                  )),
-              const SizedBox(height: 12),
-            ],
-            if (p.skills.isNotEmpty) ...[
-              _SectionTitle('Skills'),
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: p.skills
-                    .map((s) => Chip(label: Text(s.name)))
-                    .toList(),
+            Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (p.intents.isNotEmpty) ...[
+                    const SectionLabel('Open to'),
+                    const SizedBox(height: 10),
+                    PremiumCard(
+                      margin: EdgeInsets.zero,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 6),
+                      child: Column(
+                        children: p.intents
+                            .map((i) => Padding(
+                                  padding:
+                                      const EdgeInsets.symmetric(vertical: 8),
+                                  child: Row(children: [
+                                    Text(_intentLabel(i),
+                                        style: const TextStyle(
+                                            fontWeight: FontWeight.w600)),
+                                  ]),
+                                ))
+                            .toList(),
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  if (p.skills.isNotEmpty) ...[
+                    const SectionLabel('Skills'),
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      runSpacing: 8,
+                      children:
+                          p.skills.map((s) => SoftChip(s.name)).toList(),
+                    ),
+                    const SizedBox(height: 20),
+                  ],
+                  if (p.bio != null) ...[
+                    const SectionLabel('About'),
+                    const SizedBox(height: 8),
+                    Text(p.bio!,
+                        style: const TextStyle(height: 1.5, fontSize: 14.5)),
+                    const SizedBox(height: 20),
+                  ],
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: c.logout,
+                      style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.coral,
+                          side: const BorderSide(color: AppTheme.line),
+                          padding:
+                              const EdgeInsets.symmetric(vertical: 14)),
+                      icon: const Icon(Icons.logout, size: 18),
+                      label: const Text('Log out'),
+                    ),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-            ],
-            if (p.bio != null) ...[
-              _SectionTitle('About'),
-              const SizedBox(height: 4),
-              Text(p.bio!),
-              const SizedBox(height: 12),
-            ],
-            const SizedBox(height: 12),
-            OutlinedButton.icon(
-              onPressed: c.logout,
-              icon: const Icon(Icons.logout),
-              label: const Text('Log out'),
             ),
           ],
         ),
       );
     });
   }
-}
-
-class _SectionTitle extends StatelessWidget {
-  const _SectionTitle(this.text);
-  final String text;
-  @override
-  Widget build(BuildContext context) => Text(
-        text.toUpperCase(),
-        style: TextStyle(
-          fontSize: 12,
-          letterSpacing: 1,
-          fontWeight: FontWeight.bold,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-      );
 }
